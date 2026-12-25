@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Engine and tests, without PyTorch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCATAN_ENABLE_TORCH=OFF
+      - run: cmake --build build --parallel 4
+      - run: build/catan_tests
+
+  training:
+    name: Trainer, published networks and tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/python -m pip install --quiet -r requirements-tools.txt
+      - name: Build
+        run: CATAN_BUILD_JOBS=4 ./alphazero.sh --build-only
+      - name: The published networks beat the rule-based bot
+        run: |
+          build-az/catan_agent az-eval --checkpoint models/4p/checkpoint.pt --opponent heuristic --seeds 8
+          build-az/catan_agent az-eval --checkpoint models/1v1/checkpoint.pt --opponent heuristic --duel --seeds 16
+      - name: The ONNX files match the checkpoints
+        run: .venv/bin/python tools/test_models.py
+      - name: Train, then resume
+        run: |
+          ./alphazero.sh --no-build --quick --run-dir runs/ci --max-steps 20
+          ./alphazero.sh --no-build --run-dir runs/ci --max-steps 30

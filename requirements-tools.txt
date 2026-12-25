@@ -1,0 +1,6 @@
+# For the analysis and export tools (tools/onnx_*.py, export_onnx.py, library_*.py).
+-r requirements.txt
+onnx
+onnxruntime
+duckdb
+pandas

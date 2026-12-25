@@ -1,0 +1,18 @@
+{
+ "checkpoint": "models/1v1/checkpoint.pt",
+ "step": 120000,
+ "network": {
+  "width": 192,
+  "layers": 6,
+  "heads": 6,
+  "ffMultiplier": 4,
+  "headHidden": 384
+ },
+ "rules": {
+  "players": 2,
+  "victoryTarget": 15,
+  "discardLimit": 9,
+  "friendlyRobberVp": 3,
+  "domesticTrade": false
+ }
+}
